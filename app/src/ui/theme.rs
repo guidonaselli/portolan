@@ -196,9 +196,8 @@ pub fn apply(ctx: &egui::Context, p: &Pal, dark: bool) {
         s.spacing.interact_size.y = 28.0;
         s.spacing.scroll.bar_width = 8.0;
         s.spacing.scroll.floating = true;
-        if super::motion::reduced() {
-            s.animation_time = 0.0;
-        }
+        s.animation_time = if super::motion::reduced() { 0.0 } else { 1.0 / 12.0 };
+        s.scroll_animation = if super::motion::reduced() { egui::style::ScrollAnimation::none() } else { Default::default() };
         s.interaction.tooltip_delay = 0.25;
         s.text_styles.insert(egui::TextStyle::Body, font(Face::Body, 14.0));
         s.text_styles.insert(egui::TextStyle::Button, font(Face::Body, 14.0));

@@ -18,6 +18,8 @@ pub struct Scene {
     pub route: Route,
     pub sheet: Option<String>,
     pub dark: bool,
+    /// pointer position in points and whether the primary button is held, to capture hover and pressed states
+    pub pointer: Option<(f32, f32, bool)>,
 }
 
 pub struct Run {

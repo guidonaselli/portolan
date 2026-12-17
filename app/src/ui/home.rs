@@ -98,7 +98,7 @@ pub fn home(ui: &mut Ui, env: &mut Env, ix: &Index) {
 
 fn cut_bar(ui: &mut Ui, env: &Env, label: &str, cut: usize, total: usize) {
     let p = env.p;
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().min(640.0), 22.0), Sense::hover());
+    let (rect, resp) = ui.allocate_exact_size(vec2((ui.available_width() - 16.0).clamp(240.0, 640.0), 22.0), Sense::hover());
     resp.widget_info(|| WidgetInfo::labeled(Role::ProgressIndicator, true, tf("{} {} de {}", &[&label, &cut, &total])));
     let painter = ui.painter();
     painter.text(rect.left_center(), Align2::LEFT_CENTER, label, font(Face::Body, 14.0), p.ink);

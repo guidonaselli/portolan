@@ -181,12 +181,12 @@ pub fn graph(ui: &mut Ui, env: &mut Env, st: &mut GraphState, ix: &Arc<Index>, i
         st.fitted = Some(fit_key);
         st.moved = false;
     }
-    // the stage narrows while the sheet slides in: keep the whole scene in view unless the user took the camera
+    // the stage narrows when the sheet opens: glide to the new fit unless the user took the camera
     let size_key = (rect.width() as i32, rect.height() as i32);
     if size_key != st.fit_size {
         st.fit_size = size_key;
-        if !st.moved && st.travel.is_none() {
-            st.cam = fit(scene, rect.size());
+        if !st.moved {
+            st.travel = Some(Travel { from: st.cam, to: fit(scene, rect.size()), start: now });
         }
     }
     if let Some(t) = &st.travel {
@@ -326,6 +326,7 @@ pub fn graph(ui: &mut Ui, env: &mut Env, st: &mut GraphState, ix: &Arc<Index>, i
     let list: Vec<(String, String, bool)> = st.scene.as_ref().unwrap().nodes.iter().filter_map(|n| ix.get(&n.id)).map(|e| (e.id.clone(), format!("{} · {} {}", e.label(), e.kind, e.short_id()), e.is_cut())).collect();
     egui::Area::new(egui::Id::unique("graph-list")).order(egui::Order::Middle).pivot(Align2::RIGHT_BOTTOM).fixed_pos(rect.right_bottom() - vec2(12.0, 12.0)).show(&ctx, |ui| {
         Frame::new().fill(p.panel).stroke(Stroke::new(1.0, p.line)).corner_radius(3).inner_margin(Margin::symmetric(10, 6)).show(ui, |ui| {
+            ui.set_opacity(motion::since(&ctx, env.route_started, 0.0, 0.22));
             ui.set_max_width(320.0);
             egui::CollapsingHeader::new(RichText::new(tf("Lista equivalente ({})", &[&list.len()])).font(font(Face::Body, 13.0)).color(p.ink)).show(ui, |ui| {
                 egui::ScrollArea::vertical().max_height((rect.height() * 0.4).max(80.0)).show(ui, |ui| {

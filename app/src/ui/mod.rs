@@ -90,6 +90,10 @@ pub struct App {
     graph: graph::GraphState,
     last_motion_check: f64,
     shots: Option<shots::Run>,
+    shot_pointer: Option<(f32, f32, bool)>,
+    shot_down: bool,
+    /// the record the sheet last showed, kept while it slides out after closing
+    sheet_shown: Option<String>,
     manual_shot: shots::Slot,
     _watcher: Option<notify::RecommendedWatcher>,
 }
@@ -131,6 +135,9 @@ impl App {
             graph: Default::default(),
             last_motion_check: 0.0,
             shots: None,
+            shot_pointer: None,
+            shot_down: false,
+            sheet_shown: None,
             manual_shot: Default::default(),
             _watcher: watcher,
         };
@@ -271,6 +278,28 @@ fn watch(ws: &Workspace, stale: Arc<AtomicBool>, ctx: egui::Context) -> Option<n
 }
 
 impl eframe::App for App {
+    /// review captures only: puts the pointer where the scene asks, to show hover and pressed
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+        let m = egui::Modifiers::NONE;
+        match self.shot_pointer {
+            Some((x, y, down)) => {
+                let pos = pos2(x, y);
+                raw.events.push(egui::Event::PointerMoved(pos));
+                if down != self.shot_down {
+                    raw.events.push(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: down, modifiers: m });
+                    self.shot_down = down;
+                }
+            }
+            None if self.shot_down => {
+                // leave the widget before releasing so the held press never becomes a click
+                raw.events.push(egui::Event::PointerGone);
+                raw.events.push(egui::Event::PointerButton { pos: pos2(0.0, 0.0), button: egui::PointerButton::Primary, pressed: false, modifiers: m });
+                self.shot_down = false;
+            }
+            None => {}
+        }
+    }
+
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let now = motion::now(&ctx);
@@ -312,7 +341,7 @@ fn shots_scenes() -> Vec<shots::Scene> {
     let mut v = vec![];
     for dark in [false, true] {
         let t = if dark { "dark" } else { "light" };
-        let mut add = |n: &str, route: Route, sheet: Option<&str>| v.push(shots::Scene { name: format!("{n}-{t}"), route, sheet: sheet.map(String::from), dark });
+        let mut add = |n: &str, route: Route, sheet: Option<&str>| v.push(shots::Scene { name: format!("{n}-{t}"), route, sheet: sheet.map(String::from), dark, pointer: None });
         add("home", Route::Home, None);
         add("quests", Route::Type("quest".into()), None);
         add("quests-sheet", Route::Type("quest".into()), Some("quest:1001"));
@@ -320,6 +349,14 @@ fn shots_scenes() -> Vec<shots::Scene> {
         add("graph", Route::Graph("quest:1001".into()), Some("quest:1001"));
         add("balance", Route::Balance, None);
         add("problems", Route::Problems, None);
+        for (n, route, sheet, x, y, down) in [
+            ("hover-nav", Route::Home, None, 67.0, 164.0, false),
+            ("hover-button", Route::Home, None, 1035.0, 25.0, false),
+            ("pressed-button", Route::Home, None, 1035.0, 25.0, true),
+            ("hover-confirm", Route::Type("quest".into()), Some("quest:1001"), 1218.0, 315.0, false),
+        ] {
+            v.push(shots::Scene { name: format!("{n}-{t}"), route, sheet: sheet.map(String::from), dark, pointer: Some((x, y, down)) });
+        }
     }
     v
 }
@@ -344,6 +381,7 @@ impl App {
         let Some(mut run) = self.shots.take() else { return };
         ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(1280.0, 800.0)));
         let (scene, done) = run.step(ctx);
+        self.shot_pointer = scene.and_then(|s| s.pointer);
         if let Some(s) = scene {
             let (route, sheet, dark) = (s.route.clone(), s.sheet.clone(), s.dark);
             if route != self.route || sheet != self.sheet_id || dark != self.dark {
@@ -424,6 +462,9 @@ impl App {
             // brand: the atlas mark, the name, and a short route line that ties it to the content below
             let mid = full.left_center() + vec2(30.0, 0.0);
             widgets::brand(&painter, mid, 12.0, &p, motion::now(&ctx));
+            if !motion::reduced() && motion::now(&ctx) < 0.7 {
+                ctx.request_repaint();
+            }
             let name = painter.layout_no_wrap("Content Studio".into(), font(Face::Head, 17.0), p.ink);
             painter.galley(pos2(full.left() + 52.0, mid.y - 17.0), name.clone(), p.ink);
             painter.text(pos2(full.left() + 53.0, mid.y + 11.0), Align2::LEFT_CENTER, tr("Mapa de contenido"), font(Face::HeadItalic, 12.0), p.soft);
@@ -540,8 +581,12 @@ impl App {
     fn sheet_panel(&mut self, ui: &mut Ui, env: &mut Env, ix: &Index) {
         let p = env.p;
         let open = self.sheet_id.as_deref().and_then(|id| ix.get(id)).is_some();
-        let t = motion::flag(ui.ctx(), egui::Id::unique("sheet-open"), open, 0.22);
+        let t = motion::flag(ui.ctx(), egui::Id::unique("sheet-open"), open, if open { 0.22 } else { 0.14 });
+        if open {
+            self.sheet_shown = self.sheet_id.clone();
+        }
         if t <= 0.001 {
+            self.sheet_shown = None;
             return;
         }
         const W: f32 = 380.0;
@@ -554,7 +599,7 @@ impl App {
             inner.set_clip_rect(r);
             inner.set_opacity(t);
             inner.painter().rect_filled(full, 0.0, p.panel);
-            if let Some(e) = self.sheet_id.as_deref().and_then(|id| ix.get(id)) {
+            if let Some(e) = self.sheet_shown.as_deref().and_then(|id| ix.get(id)) {
                 sheet::show(&mut inner, env, &mut self.sheet, ix, e, t);
             }
         });

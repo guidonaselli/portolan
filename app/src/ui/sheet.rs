@@ -1,7 +1,7 @@
 use crate::core::i18n::{tr, tf};
 use super::theme::{Face, Pal, font, tint};
 use super::widgets::*;
-use super::{Action, Env, Route, Target, friendly, icons, motion};
+use super::{Action, Env, Route, Target, friendly, icons};
 use crate::core::contract::{Entity, Step, show as show_value};
 use crate::core::error::StudioError;
 use crate::core::index::{Index, rel_label, step_label};
@@ -28,7 +28,6 @@ pub struct SheetState {
     reference: String,
     annot_error: Option<String>,
     annot_busy: bool,
-    started: f64,
 }
 
 const KINDS: [(&str, &str); 3] = [("wlo", "Fuente de WLO"), ("research", "Hallazgo de investigación"), ("heuristic", "Heurística propia")];
@@ -66,7 +65,7 @@ impl SheetState {
     }
 
     pub fn on_saved(&mut self) {
-        *self = Self { id: std::mem::take(&mut self.id), started: self.started, ..Default::default() };
+        *self = Self { id: std::mem::take(&mut self.id), ..Default::default() };
     }
 
     pub fn on_save_error(&mut self, e: StudioError) {
@@ -110,10 +109,9 @@ pub fn today() -> String {
 pub fn show(ui: &mut Ui, env: &mut Env, st: &mut SheetState, ix: &Index, e: &Entity, open: f32) {
     let p = env.p;
     if st.id != e.id {
-        *st = SheetState { id: e.id.clone(), started: motion::now(ui.ctx()), ..Default::default() };
+        *st = SheetState { id: e.id.clone(), ..Default::default() };
     }
-    let appear = motion::since(ui.ctx(), st.started, 0.0, 0.22).max(0.6).min(open.max(0.0));
-    ui.set_opacity(appear.max(0.0));
+    ui.set_opacity(open.clamp(0.0, 1.0));
     egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         egui::Frame::new().inner_margin(egui::Margin { left: 20, right: 20, top: 18, bottom: 28 }).show(ui, |ui| {
             ui.set_width(ui.available_width());

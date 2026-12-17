@@ -263,8 +263,9 @@ La interfaz se pinta con egui y se expone con AccessKit: cada control pintado a 
 - Sin escala de espaciado formal; el ritmo es de valores sueltos.
 - Texto de nodo del grafo en 11.5 px (mínimo 10) y leyenda a 12.5 px: por debajo del cuerpo.
 - El diagrama de Balance se expone a AccessKit como una imagen con su resumen (qué contra qué, rangos); los puntos individuales siguen solo en las tablas plegables.
+- Movimiento, revisión desde el código (sin video): al recentrar el grafo con doble clic los nodos que sobreviven saltan a su nueva posición mientras la cámara viaja; la salida de `flag` usa la curva de entrada invertida (trade-off de continuidad: una reversa a mitad de camino no salta); cambiar entre áreas (lista a lista) no hace fundido; la paleta y el aviso se cierran de golpe; guardar dos veces seguidas no da señal visible.
 - Los campos de texto, selectores y plegables son controles de egui con el estilo de `theme::apply`, no pintados a mano.
-- Revisión de capturas: solo las siete vistas en claro y oscuro, en español e inglés (`--shots`); no se verificó contraste calculado ni teclado en vivo.
+- Revisión de capturas: las siete vistas en claro y oscuro, en español e inglés (`--shots`); no se verificó contraste calculado ni teclado en vivo.
 
 ## Vistas agregadas después del primer registro
 

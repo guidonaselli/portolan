@@ -56,6 +56,9 @@ pub fn flag(ctx: &egui::Context, id: Id, on: bool, duration: f32) -> f32 {
 
 /// progress 0..1 of something that started at `start` (seconds of egui time), asking for frames until it ends
 pub fn since(ctx: &egui::Context, start: f64, delay: f32, duration: f32) -> f32 {
+    if reduced() {
+        return 1.0;
+    }
     let delay = if reduced() { 0.0 } else { delay };
     let t = ((ctx.input(|i| i.time) - start) as f32 - delay) / secs(duration);
     if t < 1.0 {
