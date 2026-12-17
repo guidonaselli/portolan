@@ -16,6 +16,14 @@ const CAP: usize = 120;
 struct GNode {
     id: String,
     pos: Pos2,
+    /// where the node was in the previous scene, so a re-centre slides survivors instead of teleporting them
+    from: Pos2,
+}
+
+impl GNode {
+    fn at(&self, k: f32) -> Pos2 {
+        self.from + (self.pos - self.from) * k
+    }
 }
 
 struct GEdge {
@@ -55,11 +63,12 @@ pub struct GraphState {
     fit_size: (i32, i32),
     entered: f64,
     moved: bool,
+    morph_start: f64,
 }
 
 impl Default for GraphState {
     fn default() -> Self {
-        Self { depth: 2, only_cut: false, scene: None, cam: Cam { center: Vec2::ZERO, zoom: 1.0 }, travel: None, seen: HashMap::new(), fitted: None, fit_size: (0, 0), moved: false, entered: -1.0 }
+        Self { depth: 2, only_cut: false, scene: None, cam: Cam { center: Vec2::ZERO, zoom: 1.0 }, travel: None, seen: HashMap::new(), fitted: None, fit_size: (0, 0), moved: false, entered: -1.0, morph_start: -10.0 }
     }
 }
 
@@ -83,7 +92,7 @@ fn scene(ix: &Arc<Index>, id: &str, depth: usize) -> Scene {
         edges.push(GEdge { a, b, cut: cut(&r.from) || cut(&r.to), minor: !is_chain(&r.kind) });
     }
     let placed = layered(hood.ids.len(), &pairs, &Params { node_w: NODE_W, node_h: NODE_H, node_sep: 34.0, rank_sep: 110.0 });
-    let nodes = hood.ids.iter().zip(placed).map(|(n, q)| GNode { id: n.to_string(), pos: pos2(q.x, q.y) }).collect();
+    let nodes = hood.ids.iter().zip(placed).map(|(n, q)| GNode { id: n.to_string(), pos: pos2(q.x, q.y), from: pos2(q.x, q.y) }).collect();
     Scene { key: (Arc::as_ptr(ix) as usize, id.to_string(), depth), nodes, edges }
 }
 
@@ -138,7 +147,17 @@ pub fn graph(ui: &mut Ui, env: &mut Env, st: &mut GraphState, ix: &Arc<Index>, i
         st.travel = None;
     }
     if st.scene.as_ref().is_none_or(|s| s.key != (Arc::as_ptr(ix) as usize, id.to_string(), st.depth)) {
-        st.scene = Some(scene(ix, id, st.depth));
+        let mut next = scene(ix, id, st.depth);
+        if let Some(old) = st.scene.as_ref().filter(|_| !fresh) {
+            let before: HashMap<&str, Pos2> = old.nodes.iter().map(|n| (n.id.as_str(), n.pos)).collect();
+            for n in &mut next.nodes {
+                if let Some(&q) = before.get(n.id.as_str()) {
+                    n.from = q;
+                }
+            }
+            st.morph_start = now;
+        }
+        st.scene = Some(next);
     }
 
     // bar
@@ -221,13 +240,16 @@ pub fn graph(ui: &mut Ui, env: &mut Env, st: &mut GraphState, ix: &Arc<Index>, i
     let painter = ui.painter().with_clip_rect(rect);
     let dim = motion::flag(&ctx, egui::Id::unique("graph-dim"), st.only_cut, 0.25);
 
+    let morph = motion::since(&ctx, st.morph_start, 0.0, 0.38);
+
     // routes first, so the nodes sit on them
     for e in scene.edges.iter() {
         let (na, nb) = (&scene.nodes[e.a], &scene.nodes[e.b]);
         let started = *st.seen.entry(format!("e{}-{}", na.id, nb.id)).or_insert(now);
         let k = motion::since(&ctx, started, 0.0, 0.55);
-        let a = pos2(na.pos.x + 12.0, na.pos.y - NODE_H / 2.0 + 12.0);
-        let b = pos2(nb.pos.x - 12.0, nb.pos.y - NODE_H / 2.0 + 12.0);
+        let (pa, pb) = (na.at(morph), nb.at(morph));
+        let a = pos2(pa.x + 12.0, pa.y - NODE_H / 2.0 + 12.0);
+        let b = pos2(pb.x - 12.0, pb.y - NODE_H / 2.0 + 12.0);
         let pts: Vec<Pos2> = bezier(a, b, 28).into_iter().map(to_screen).collect();
         let base = if e.minor { 0.6 } else { 1.0 };
         let fade = if e.cut { 1.0 } else { 1.0 - 0.85 * dim };
@@ -248,7 +270,8 @@ pub fn graph(ui: &mut Ui, env: &mut Env, st: &mut GraphState, ix: &Arc<Index>, i
         let k = motion::since(&ctx, started, 0.0, 0.3);
         let fine = !e.is_cut();
         let alpha = k * (1.0 - 0.8 * dim * f32::from(fine));
-        let top = pos2(n.pos.x, n.pos.y - NODE_H / 2.0);
+        let at = n.at(morph);
+        let top = pos2(at.x, at.y - NODE_H / 2.0);
         let z = cam.zoom;
         let c = to_screen(top + vec2(0.0, 12.0)) + vec2(0.0, (1.0 - k) * 6.0 * z);
         let hit = Rect::from_min_size(c - vec2(NODE_W * z / 2.0, 14.0 * z), vec2(NODE_W * z, 88.0 * z));

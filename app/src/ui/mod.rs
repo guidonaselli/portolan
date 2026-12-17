@@ -81,6 +81,8 @@ pub struct App {
     palette: Option<palette::PaletteState>,
     notice: Option<String>,
     notice_started: f64,
+    notice_closing: Option<f64>,
+    notice_pulse: f64,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     sheet: sheet::SheetState,
@@ -126,6 +128,8 @@ impl App {
             palette: None,
             notice: None,
             notice_started: 0.0,
+            notice_closing: None,
+            notice_pulse: -10.0,
             tx,
             rx,
             sheet: Default::default(),
@@ -163,12 +167,23 @@ impl App {
         self.spawn(ctx, move || Msg::Export(ws.run_export(&ws.root)));
     }
 
+    /// a notice already on screen is replaced in place and pulses, so a second save is visible
+    fn raise_notice(&mut self, ctx: &egui::Context, note: String) {
+        if self.notice.is_some() && self.notice_closing.is_none() {
+            self.notice_pulse = motion::now(ctx);
+        } else {
+            self.notice_started = 0.0;
+        }
+        self.notice_closing = None;
+        self.notice = Some(note);
+    }
+
     fn go(&mut self, ctx: &egui::Context, route: Route, sheet: Option<String>) {
         if route != self.route || sheet != self.sheet_id {
             self.history.push((self.route.clone(), self.sheet_id.clone()));
             self.history.truncate(100);
         }
-        if std::mem::discriminant(&route) != std::mem::discriminant(&self.route) {
+        if !same_view(&route, &self.route) {
             self.route_started = motion::now(ctx);
             match &route {
                 Route::Type(_) => self.grid = Default::default(),
@@ -205,7 +220,7 @@ impl App {
                 Msg::Saved { r, note } => match r {
                     Ok(_) => {
                         self.sheet.on_saved();
-                        self.notice = Some(note);
+                        self.raise_notice(ctx, note);
                         self.start_export(ctx);
                     }
                     Err(e) => self.sheet.on_save_error(e),
@@ -213,7 +228,7 @@ impl App {
                 Msg::Appended { r, note, target } => match r {
                     Ok(_) => {
                         self.sheet.on_appended(target, None);
-                        self.notice = Some(note);
+                        self.raise_notice(ctx, note);
                         self.start_export(ctx);
                     }
                     Err(e) => self.sheet.on_appended(target, Some(e.message)),
@@ -404,10 +419,13 @@ impl App {
             )
         });
         if palette {
-            self.palette = if self.palette.is_some() { None } else { Some(Default::default()) };
+            match &mut self.palette {
+                Some(st) => st.begin_close(motion::now(ctx)),
+                None => self.palette = Some(Default::default()),
+            }
         } else if esc {
-            if self.palette.is_some() {
-                self.palette = None;
+            if let Some(st) = &mut self.palette {
+                st.begin_close(motion::now(ctx));
             } else if self.sheet_id.is_some() {
                 env.acts.push(Action::Sheet(None));
             }
@@ -416,7 +434,7 @@ impl App {
             let was = self.route.clone();
             self.route = r.clone();
             self.sheet_id = s;
-            if was != r {
+            if !same_view(&was, &r) {
                 self.route_started = motion::now(ctx);
             }
         }
@@ -650,10 +668,14 @@ impl App {
             if self.notice_started == 0.0 {
                 self.notice_started = motion::now(&ctx);
             }
-            let appear = motion::since(&ctx, self.notice_started, 0.0, 0.2);
+            let appear = match self.notice_closing {
+                Some(c) => 1.0 - motion::since(&ctx, c, 0.0, 0.12),
+                None => motion::since(&ctx, self.notice_started, 0.0, 0.2),
+            };
+            let pulse = 1.0 - motion::since(&ctx, self.notice_pulse, 0.0, 0.3);
             egui::Area::new(egui::Id::unique("notice")).order(Order::Foreground).anchor(Align2::CENTER_BOTTOM, vec2(0.0, -18.0 + (1.0 - appear) * 8.0)).show(&ctx, |ui| {
                 ui.set_opacity(appear);
-                Frame::new().fill(p.ink).corner_radius(3).inner_margin(Margin::symmetric(16, 8)).show(ui, |ui| {
+                Frame::new().fill(theme::mix(p.ink, p.accent, pulse)).corner_radius(3).inner_margin(Margin::symmetric(16, 8)).show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(&n).font(font(Face::Body, 14.0)).color(p.bg));
                         let r = ui.add(egui::Button::new(RichText::new(tr("Cerrar")).color(p.bg)).stroke(Stroke::new(1.0, p.bg)).fill(egui::Color32::TRANSPARENT));
@@ -662,10 +684,22 @@ impl App {
                 });
             });
             if close {
+                self.notice_closing.get_or_insert(motion::now(&ctx));
+            }
+            if self.notice_closing.is_some() && appear <= 0.001 {
                 self.notice = None;
                 self.notice_started = 0.0;
+                self.notice_closing = None;
             }
         }
+    }
+}
+
+/// moving inside one view (the graph re-centred, the sheet changed) keeps its entrance; another area or view replays it
+fn same_view(a: &Route, b: &Route) -> bool {
+    match (a, b) {
+        (Route::Type(x), Route::Type(y)) => x == y,
+        _ => std::mem::discriminant(a) == std::mem::discriminant(b),
     }
 }
 

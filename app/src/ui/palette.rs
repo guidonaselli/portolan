@@ -10,6 +10,13 @@ pub struct PaletteState {
     q: String,
     at: usize,
     opened: Option<f64>,
+    closing: Option<f64>,
+}
+
+impl PaletteState {
+    pub fn begin_close(&mut self, now: f64) {
+        self.closing.get_or_insert(now);
+    }
 }
 
 pub enum Outcome {
@@ -22,7 +29,14 @@ pub enum Outcome {
 pub fn show(ctx: &egui::Context, env: &Env, st: &mut PaletteState, ix: &Index) -> Outcome {
     let p = env.p;
     let t0 = *st.opened.get_or_insert_with(|| motion::now(ctx));
-    let appear = motion::since(ctx, t0, 0.0, 0.18);
+    let closing = st.closing;
+    let appear = match closing {
+        Some(c) => 1.0 - motion::since(ctx, c, 0.0, 0.12),
+        None => motion::since(ctx, t0, 0.0, 0.18),
+    };
+    if closing.is_some() && appear <= 0.001 {
+        return Outcome::Close;
+    }
     let screen = ctx.content_rect();
     let mut out = Outcome::Keep;
 
@@ -97,8 +111,12 @@ pub fn show(ctx: &egui::Context, env: &Env, st: &mut PaletteState, ix: &Index) -
             }
         });
     });
-    if enter && let Some(e) = hits.get(st.at) {
+    if enter && closing.is_none() && let Some(e) = hits.get(st.at) {
         out = Outcome::Pick(e.id.clone());
+    }
+    if matches!(out, Outcome::Close) {
+        st.begin_close(motion::now(ctx));
+        out = Outcome::Keep;
     }
     out
 }
