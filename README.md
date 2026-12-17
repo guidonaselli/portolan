@@ -16,6 +16,7 @@ cargo run --release --manifest-path studio/app/Cargo.toml -- --root .
 
 ## Limits
 
+- Text is laid out left to right: right-to-left scripts (Arabic, Hebrew) show their letters but not in reading order, a limit of the egui text engine. The game content is Spanish and English.
 - `exportCommand` runs as written in `studio.config.json`: open only repos you trust, the way you would with a build script.
 - The exporter is the built `TWL.Server.dll`; if it is older than the C# source the studio validates with the old rules. Rebuild after changing the C# side.
 - A save checks the file hash right before writing, but there is no file lock: an editor that saves in the same few milliseconds can lose its change.
