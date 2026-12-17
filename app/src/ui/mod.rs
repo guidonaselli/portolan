@@ -419,13 +419,9 @@ impl App {
             )
         });
         if palette {
-            match &mut self.palette {
-                Some(st) => st.begin_close(motion::now(ctx)),
-                None => self.palette = Some(Default::default()),
-            }
+            self.palette = if self.palette.is_some() { None } else { Some(Default::default()) };
         } else if esc {
-            if let Some(st) = &mut self.palette {
-                st.begin_close(motion::now(ctx));
+            if self.palette.take().is_some() {
             } else if self.sheet_id.is_some() {
                 env.acts.push(Action::Sheet(None));
             }

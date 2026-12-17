@@ -1,4 +1,4 @@
-use crate::core::i18n::{tr, tf};
+use crate::core::i18n::{tr, tf, tn};
 use super::theme::{Face, font};
 use super::widgets::*;
 use super::{Action, Env, Route, motion};
@@ -17,7 +17,7 @@ pub fn home(ui: &mut Ui, env: &mut Env, ix: &Index) {
     let errors = ix.doc.problems.iter().filter(|x| x.severity == Severity::Error).count();
     let warnings = ix.doc.problems.len() - errors;
     h1(ui, &p, tr("Panorama"));
-    sub(ui, &p, &tf("{} entidades · {} relaciones · {} archivos", &[&ix.doc.entities.len(), &ix.doc.relations.len(), &ix.doc.sources.len()]));
+    sub(ui, &p, &format!("{} · {} · {}", tn(ix.doc.entities.len(), "{} entidad", "{} entidades"), tn(ix.doc.relations.len(), "{} relación", "{} relaciones"), tn(ix.doc.sources.len(), "{} archivo", "{} archivos")));
 
     // for each tracked step, how many records are cut there: the first thing to look at
     let mut steps: BTreeMap<String, (usize, usize)> = BTreeMap::new();
@@ -181,7 +181,7 @@ fn decisions(ui: &mut Ui, env: &mut Env, ix: &Index) {
         }
     });
     if no_state > 0 {
-        note(ui, &p, &tf("{} filas más no declaran estado.", &[&no_state]));
+        note(ui, &p, &tn(no_state, "{} fila más no declara estado.", "{} filas más no declaran estado."));
     }
     ui.add_space(12.0);
 }

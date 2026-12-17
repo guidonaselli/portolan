@@ -1,4 +1,4 @@
-use crate::core::i18n::{tr, tf};
+use crate::core::i18n::{tr, tf, tn};
 use super::theme::{Face, Pal, font};
 use super::widgets::*;
 use super::{Action, Env, Route};
@@ -111,7 +111,7 @@ pub fn balance(ui: &mut Ui, env: &mut Env, st: &mut BalanceState, ix: &Index) {
         if button(ui, &p, tr("Ocultar extremos"), if st.clip { Kind::On } else { Kind::Normal }, true, false).on_hover_text(tr("Oculta los puntos sobre 3 veces el percentil 95 del eje Y")).clicked() {
             st.clip = !st.clip;
         }
-        ui.label(num(&p, format!("{}{}", tf("{} registros", &[&pts.len()]), if hidden > 0 { tf(" · {} extremos ocultos", &[&hidden]) } else { String::new() }), 14.0).color(p.soft));
+        ui.label(num(&p, format!("{}{}", tn(pts.len(), "{} registro", "{} registros"), if hidden > 0 { tf(" · {} extremos ocultos", &[&hidden]) } else { String::new() }), 14.0).color(p.soft));
     });
     ui.add_space(8.0);
     if pts.is_empty() {

@@ -71,6 +71,11 @@ pub fn tf(es: &'static str, args: &[&dyn Display]) -> String {
     out
 }
 
+/// `tf` choosing the singular template when the count is exactly 1
+pub fn tn(n: usize, one: &'static str, many: &'static str) -> String {
+    tf(if n == 1 { one } else { many }, &[&n])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

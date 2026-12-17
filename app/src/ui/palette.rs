@@ -1,7 +1,7 @@
 use crate::core::i18n::tr;
 use super::theme::{Face, font, tint};
 use super::widgets::focus_ring;
-use super::{Env, icons, motion};
+use super::{Env, icons};
 use crate::core::index::Index;
 use eframe::egui::{self, Align2, CursorIcon, Frame, Key, Margin, Order, RichText, Sense, Stroke, WidgetInfo, Role, pos2, vec2};
 
@@ -9,14 +9,6 @@ use eframe::egui::{self, Align2, CursorIcon, Frame, Key, Margin, Order, RichText
 pub struct PaletteState {
     q: String,
     at: usize,
-    opened: Option<f64>,
-    closing: Option<f64>,
-}
-
-impl PaletteState {
-    pub fn begin_close(&mut self, now: f64) {
-        self.closing.get_or_insert(now);
-    }
 }
 
 pub enum Outcome {
@@ -28,22 +20,13 @@ pub enum Outcome {
 /// Ctrl+K: search over every area; arrows move, Enter opens, Esc or a click outside closes.
 pub fn show(ctx: &egui::Context, env: &Env, st: &mut PaletteState, ix: &Index) -> Outcome {
     let p = env.p;
-    let t0 = *st.opened.get_or_insert_with(|| motion::now(ctx));
-    let closing = st.closing;
-    let appear = match closing {
-        Some(c) => 1.0 - motion::since(ctx, c, 0.0, 0.12),
-        None => motion::since(ctx, t0, 0.0, 0.18),
-    };
-    if closing.is_some() && appear <= 0.001 {
-        return Outcome::Close;
-    }
     let screen = ctx.content_rect();
     let mut out = Outcome::Keep;
 
     // the scrim swallows every click behind the palette
     egui::Area::new(egui::Id::unique("palette-scrim")).order(Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
         let (r, resp) = ui.allocate_exact_size(screen.size(), Sense::click_and_drag());
-        ui.painter().rect_filled(r, 0.0, p.scrim.gamma_multiply(appear));
+        ui.painter().rect_filled(r, 0.0, p.scrim);
         if resp.clicked() {
             out = Outcome::Close;
         }
@@ -61,8 +44,7 @@ pub fn show(ctx: &egui::Context, env: &Env, st: &mut PaletteState, ix: &Index) -
     let enter = ctx.input(|i| i.key_pressed(Key::Enter));
     let w = (screen.width() * 0.92).min(620.0);
     let top = screen.top() + screen.height() * 0.14;
-    egui::Area::new(egui::Id::unique("palette")).order(Order::Tooltip).fixed_pos(pos2(screen.center().x - w / 2.0, top + (1.0 - appear) * 8.0)).show(ctx, |ui| {
-        ui.set_opacity(appear);
+    egui::Area::new(egui::Id::unique("palette")).order(Order::Tooltip).fixed_pos(pos2(screen.center().x - w / 2.0, top)).show(ctx, |ui| {
         Frame::new().fill(p.panel).stroke(Stroke::new(1.0, p.line)).corner_radius(6).shadow(ui.visuals().window_shadow).show(ui, |ui| {
             ui.set_width(w);
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
@@ -111,12 +93,8 @@ pub fn show(ctx: &egui::Context, env: &Env, st: &mut PaletteState, ix: &Index) -
             }
         });
     });
-    if enter && closing.is_none() && let Some(e) = hits.get(st.at) {
+    if enter && let Some(e) = hits.get(st.at) {
         out = Outcome::Pick(e.id.clone());
-    }
-    if matches!(out, Outcome::Close) {
-        st.begin_close(motion::now(ctx));
-        out = Outcome::Keep;
     }
     out
 }

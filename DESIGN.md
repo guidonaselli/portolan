@@ -185,7 +185,7 @@ Presupuesto: entradas de 220 a 300 ms con una sola curva de salida, interaccione
 | Medidor de tarjeta | 500 ms, retraso 100 ms más 30 ms por índice | `home.rs` |
 | Barras de cortes | 500 ms | `home.rs` |
 | Ficha (ancho del panel / aparición del contenido) | 220 ms / 220 ms | `mod.rs`, `sheet.rs` |
-| Paleta: velo y panel, subida de 8 px | 180 ms | `palette.rs` |
+| Paleta: sin animación (acción de teclado de uso constante) | 0 ms | `palette.rs` |
 | Aviso efímero, subida de 8 px | 200 ms | `mod.rs` |
 | Nodo del grafo, subida de 6 px | 300 ms | `graph.rs` |
 | Ruta dibujada (se traza de origen a destino; la cortada aparece con fundido) | 550 ms | `graph.rs` |

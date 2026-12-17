@@ -1,4 +1,4 @@
-use crate::core::i18n::{tr, tf};
+use crate::core::i18n::{tr, tf, tn};
 use super::theme::{Face, Pal, font, tint};
 use super::widgets::*;
 use super::{Action, Env, Route, motion};
@@ -174,7 +174,7 @@ pub fn graph(ui: &mut Ui, env: &mut Env, st: &mut GraphState, ix: &Arc<Index>, i
             select(ui, &p, tr("Profundidad"), &mut d, &[(1, "1".to_string()), (2, "2".to_string()), (3, "3".to_string())]);
             st.depth = d;
             let n = st.scene.as_ref().map_or(0, |s| s.nodes.len());
-            ui.label(num(&p, format!("{}{}", tf("{} nodos", &[&n]).replace(' ', "\u{a0}"), if n >= CAP { tr(" (recortado)") } else { "" }), 14.0).color(p.soft));
+            ui.label(num(&p, format!("{}{}", tn(n, "{} nodo", "{} nodos").replace(' ', "\u{a0}"), if n >= CAP { tr(" (recortado)") } else { "" }), 14.0).color(p.soft));
             if link(ui, &p, tr("volver a la lista")).clicked() {
                 env.acts.push(Action::Go(Route::Type(center.kind.clone()), Some(center.id.clone())));
             }
