@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content-export.v1.schema.json",
+  "title": "Content export v1",
+  "description": "What a game's exporter hands the content studio: files with their hashes, typed entities each pointing at the bytes it came from, relations, statuses with evidence, problems and metrics. Nothing in it names a particular game.",
+  "type": "object",
+  "required": ["contractVersion", "sources", "types", "entities", "relations", "problems", "metrics"],
+  "additionalProperties": false,
+  "properties": {
+    "contractVersion": { "const": 1 },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "types": { "type": "array", "items": { "$ref": "#/$defs/type" } },
+    "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } },
+    "problems": { "type": "array", "items": { "$ref": "#/$defs/problem" } },
+    "metrics": { "type": "array", "items": { "$ref": "#/$defs/metric" } }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["path", "sha256", "eol", "bom", "bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "relative to the repo root, forward slashes" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "eol": { "enum": ["lf", "crlf", "mixed"] },
+        "bom": { "type": "boolean" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "type": {
+      "type": "object",
+      "required": ["id", "label", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "kind"],
+            "additionalProperties": false,
+            "properties": { "name": { "type": "string" }, "kind": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["id", "type", "name", "source", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[^:]+:.+$", "description": "<type>:<id>, unique in the export" },
+        "type": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "source": {
+          "type": "object",
+          "required": ["path", "pointer"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "pointer": { "type": "string", "description": "JSON Pointer inside the file; empty for a file that is one entity" },
+            "start": { "type": "integer", "minimum": 0, "description": "first byte of the element in the file" },
+            "end": { "type": "integer", "minimum": 0, "description": "byte after the last one" }
+          }
+        },
+        "fields": { "type": "object" },
+        "status": {
+          "type": "object",
+          "description": "pipeline steps; null means no evidence either way",
+          "additionalProperties": { "type": ["boolean", "null"] }
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": ["from", "to", "kind"],
+      "additionalProperties": false,
+      "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "kind": { "type": "string", "minLength": 1 } }
+    },
+    "problem": {
+      "type": "object",
+      "required": ["severity", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "severity": { "enum": ["error", "warning"] },
+        "message": { "type": "string", "minLength": 1 },
+        "entity": { "type": "string" },
+        "path": { "type": "string" }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "required": ["id", "label", "byGroup"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "byGroup": { "type": "object", "additionalProperties": { "type": "integer" } }
+      }
+    }
+  }
+}
