@@ -152,8 +152,10 @@ pub fn show(ui: &mut Ui, env: &mut Env, st: &mut SheetState, ix: &Index, e: &Ent
                 _ => String::new(),
             };
             ui.label(RichText::new(format!("{}{}{}", e.source.path, e.source.pointer, span)).font(font(Face::Mono, 12.0)).color(p.soft));
-            h3(ui, &p, tr("Editar"));
-            editor(ui, env, st, ix, e);
+            if !env.read_only {
+                h3(ui, &p, tr("Editar"));
+                editor(ui, env, st, ix, e);
+            }
         });
     });
 }
@@ -190,7 +192,7 @@ fn steps(ui: &mut Ui, env: &mut Env, st: &mut SheetState, e: &Entity) {
             icons::paint(ui.painter(), r.center(), 14.0, icon, color);
             ui.label(RichText::new(step_label(k)).font(font(Face::Body, 14.0)).color(if *s == Step::No { p.bad } else { p.ink }));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if e.kind == "quest" && matches!(*k, "clientSupport" | "liveTested") {
+                if e.kind == "quest" && !env.read_only && matches!(*k, "clientSupport" | "liveTested") {
                     let label = if *s == Step::Yes { tr("Quitar sí") } else { tr("Confirmar sí") };
                     if button_named(ui, &p, label, &format!("{label}: {}", step_label(k)), Kind::Normal, !st.marking, true).clicked() {
                         st.marking = true;
@@ -235,6 +237,9 @@ fn annotations(ui: &mut Ui, env: &mut Env, st: &mut SheetState, e: &Entity) {
     let art = ART.iter().find(|(k, _)| *k == e.field_text("artState")).map(|x| tr(x.1)).unwrap_or(tr("sin estado"));
     let src = e.field_text("balanceSource");
     note(ui, &p, &tf("Fuente: {} · Arte: {}", &[&if src.is_empty() { tr("sin citar").to_string() } else { src }, &art]));
+    if env.read_only {
+        return;
+    }
     let needs_ref = KINDS[st.kind].0 != "heuristic";
     ui.horizontal(|ui| {
         let mut k = st.kind;
