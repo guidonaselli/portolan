@@ -18,6 +18,9 @@ pub struct Config {
     pub watch: Vec<String>,
     #[serde(default)]
     pub append_paths: Vec<String>,
+    /// the content comes from somewhere the studio must not write to (a running server)
+    #[serde(default)]
+    pub read_only: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,6 +77,18 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// `{root}`, `{out}` and `{env:NAME}` (a secret such as a token stays in the environment, not in the file)
+fn expand(arg: &str, repo: &Path, out: &Path) -> Result<String> {
+    let mut s = arg.replace("{root}", &repo.to_string_lossy()).replace("{out}", &out.to_string_lossy());
+    while let Some(i) = s.find("{env:") {
+        let end = s[i..].find('}').ok_or_else(|| StudioError::new("config", format!("unclosed {{env:...}} in {arg}")))? + i;
+        let name = &s[i + 5..end];
+        let val = std::env::var(name).map_err(|_| StudioError::new("config", format!("environment variable {name} is not set")))?;
+        s.replace_range(i..=end, &val);
+    }
+    Ok(s)
+}
+
 impl Workspace {
     /// `root` is the repo; its `studio.config.json` says how to export
     pub fn open(root: &Path) -> Result<Self> {
@@ -97,8 +112,8 @@ impl Workspace {
             .config
             .export_command
             .iter()
-            .map(|a| a.replace("{root}", &repo.to_string_lossy()).replace("{out}", &out.to_string_lossy()))
-            .collect();
+            .map(|a| expand(a, repo, &out))
+            .collect::<Result<_>>()?;
         let (cmd, rest) = args.split_first().ok_or_else(|| StudioError::new("config", "exportCommand is empty"))?;
         let mut c = Command::new(cmd);
         c.args(rest).current_dir(&self.root).stdin(Stdio::null());
@@ -133,6 +148,7 @@ impl Workspace {
 
     /// Applies the patch to a copy of the content, re-exports it and compares problems with `current`.
     fn evaluate(&self, current: &ExportDoc, patch: &Patch) -> Result<(Vec<u8>, Preview)> {
+        self.writable()?;
         let (_, bytes) = read_source(&self.root, self.known(current, &patch.path)?)?;
         let next = apply_patch(&bytes, patch)?;
         let diff = line_diff(&text_without_bom(&bytes), &text_without_bom(&next));
@@ -153,6 +169,17 @@ impl Workspace {
             resolved_problems: current.problems.iter().filter(|p| !is.contains(&key(p))).cloned().collect(),
         };
         Ok((next, preview))
+    }
+
+    pub fn read_only(&self) -> bool {
+        self.config.read_only
+    }
+
+    fn writable(&self) -> Result<()> {
+        if self.config.read_only {
+            return Err(StudioError::new("read-only", "this workspace reads its content from a server and cannot edit it"));
+        }
+        Ok(())
     }
 
     pub fn preview(&self, current: &ExportDoc, patch: &Patch) -> Result<Preview> {
@@ -183,6 +210,7 @@ impl Workspace {
         if !element.is_object() {
             return Err(StudioError::new("bad-request", "the entry must be a JSON object"));
         }
+        self.writable()?;
         let path = self.known(current, path)?;
         let (_, bytes) = read_source(&self.root, path)?;
         let mut patch = append_span(&bytes, element)?;
@@ -257,5 +285,24 @@ if ($bad -gt 0) { exit 2 }"#;
         std::fs::write(dir.path().join("data/marks.json"), "[2]\n").unwrap();
         let p = Patch { path: "data/marks.json".into(), sha256: sha, start: 1, end: 2, replacement: "3".into(), fragment: false };
         assert_eq!(ws.save(&doc, &p).unwrap_err().code, "stale");
+    }
+
+    #[test]
+    fn a_read_only_workspace_refuses_every_write() {
+        let (_dir, mut ws) = repo("[1]\n");
+        let doc = ws.run_export(&ws.root).unwrap();
+        ws.config.read_only = true;
+        let p = Patch { path: "data/marks.json".into(), sha256: doc.sources[0].sha256.clone(), start: 1, end: 2, replacement: "3".into(), fragment: false };
+        assert_eq!(ws.save(&doc, &p).unwrap_err().code, "read-only");
+        assert_eq!(ws.preview(&doc, &p).unwrap_err().code, "read-only");
+        assert_eq!(ws.append(&doc, "data/marks.json", &json!({"a": 1})).unwrap_err().code, "read-only");
+    }
+
+    #[test]
+    fn export_arguments_take_secrets_from_the_environment() {
+        unsafe { std::env::set_var("STUDIO_TEST_TOKEN", "abc") };
+        let got = expand("Authorization: Bearer {env:STUDIO_TEST_TOKEN} {root}", Path::new("R"), Path::new("O")).unwrap();
+        assert_eq!(got, "Authorization: Bearer abc R");
+        assert_eq!(expand("{env:STUDIO_TEST_MISSING_VAR}", Path::new("R"), Path::new("O")).unwrap_err().code, "config");
     }
 }

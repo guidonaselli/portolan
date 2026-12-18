@@ -14,9 +14,18 @@ cargo run --release --manifest-path studio/app/Cargo.toml -- --root .
 - Interface text is Spanish and English (`app/src/core/strings.rs`); a test fails when a text passed to `tr()` has no English version.
 - Design rules: `DESIGN.md`.
 
+## Reading from a running server
+
+The server serves its own export at `GET /admin/content-export` (same bearer token as the admin panel; `Admin:ContentRoot` picks the content folder, the repo checkout by default). A studio folder with only this `studio.config.json` reads it and cannot write:
+
+```json
+{ "readOnly": true, "exportCommand": ["curl", "-sf", "-H", "Authorization: Bearer {env:STUDIO_TOKEN}", "-o", "{out}", "http://localhost:8090/admin/content-export"] }
+```
+
+`{env:NAME}` takes a secret from the environment so it never sits in the file. `readOnly` hides every edit control and makes `preview`, `save` and `append` fail with `read-only`. The Reload button asks the server again.
+
 ## Limits
 
-- Text is laid out left to right: right-to-left scripts (Arabic, Hebrew) show their letters but not in reading order, a limit of the egui text engine. The game content is Spanish and English.
 - `exportCommand` runs as written in `studio.config.json`: open only repos you trust, the way you would with a build script.
 - The exporter is the built `TWL.Server.dll`; if it is older than the C# source the studio validates with the old rules. Rebuild after changing the C# side.
 - A save checks the file hash right before writing, but there is no file lock: an editor that saves in the same few milliseconds can lose its change.

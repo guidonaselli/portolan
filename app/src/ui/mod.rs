@@ -56,6 +56,7 @@ pub struct Env {
     pub acts: Vec<Action>,
     pub sheet: Option<String>,
     pub route_started: f64,
+    pub read_only: bool,
 }
 
 enum Msg {
@@ -329,7 +330,7 @@ impl eframe::App for App {
         theme::apply(&ctx, &p, self.dark);
         ui.painter().rect_filled(ui.max_rect(), 0.0, p.bg);
 
-        let mut env = Env { p, acts: vec![], sheet: self.sheet_id.clone(), route_started: self.route_started };
+        let mut env = Env { p, acts: vec![], sheet: self.sheet_id.clone(), route_started: self.route_started, read_only: self.ws.as_ref().is_ok_and(|w| w.read_only()) };
         self.shortcuts(&ctx, &mut env);
         self.bar(ui, &mut env);
         let Some(ix) = self.ix.clone() else {
