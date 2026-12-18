@@ -29,6 +29,10 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 /// `rel` joined under `root`; a path that leaves the root is refused (the trust boundary of every read and write).
 pub fn safe_path(root: &Path, rel: &str) -> Result<PathBuf> {
+    // a drive letter or backslash is a path escape on Windows and a plain name elsewhere; the contract says forward slashes only
+    if rel.contains(':') || rel.contains('\\') {
+        return Err(PortolanError::new("outside-root", format!("{rel} is outside the repo")));
+    }
     let mut out = root.to_path_buf();
     for c in Path::new(rel).components() {
         match c {

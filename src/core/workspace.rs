@@ -234,18 +234,18 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("data")).unwrap();
         std::fs::write(dir.path().join("data/marks.json"), marks).unwrap();
-        let script = r#"param($root,$out)
-$f = Get-Content -Raw (Join-Path $root 'data/marks.json') | ConvertFrom-Json
-$bad = @($f | Where-Object { $_.bad }).Count
-$sha = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes((Join-Path $root 'data/marks.json')))) -replace '-','').ToLower()
-$problems = @(); if ($bad -gt 0) { $problems = @(@{severity='error'; message='bad entry'}) }
-$doc = @{contractVersion=1; sources=@(@{path='data/marks.json'; sha256=$sha; eol='lf'; bom=$false; bytes=1}); types=@(); entities=@(); relations=@(); problems=$problems; metrics=@()}
-$doc | ConvertTo-Json -Depth 6 | Set-Content $out
-if ($bad -gt 0) { exit 2 }"#;
-        std::fs::write(dir.path().join("export.ps1"), script).unwrap();
+        let script = r#"import sys, json, hashlib, os
+root, out = sys.argv[1], sys.argv[2]
+raw = open(os.path.join(root, 'data/marks.json'), 'rb').read()
+bad = [e for e in json.loads(raw) if isinstance(e, dict) and e.get('bad')]
+problems = [{'severity': 'error', 'message': 'bad entry'}] if bad else []
+doc = {'contractVersion': 1, 'sources': [{'path': 'data/marks.json', 'sha256': hashlib.sha256(raw).hexdigest(), 'eol': 'lf', 'bom': False, 'bytes': 1}], 'types': [], 'entities': [], 'relations': [], 'problems': problems, 'metrics': []}
+json.dump(doc, open(out, 'w'))
+sys.exit(2 if bad else 0)"#;
+        std::fs::write(dir.path().join("export.py"), script).unwrap();
         std::fs::write(
             dir.path().join("portolan.config.json"),
-            json!({"exportCommand": ["powershell", "-NoProfile", "-File", "export.ps1", "{root}", "{out}"], "copyPaths": ["data"], "appendPaths": ["data/marks.json"]}).to_string(),
+            json!({"exportCommand": ["python", "export.py", "{root}", "{out}"], "copyPaths": ["data"], "appendPaths": ["data/marks.json"]}).to_string(),
         )
         .unwrap();
         let ws = Workspace::open(dir.path()).unwrap();
@@ -253,7 +253,6 @@ if ($bad -gt 0) { exit 2 }"#;
     }
 
     #[test]
-    #[cfg(windows)]
     fn append_writes_after_a_clean_preview_and_refuses_an_entry_that_adds_an_error() {
         let (dir, ws) = repo("[]\n");
         let doc = ws.run_export(&ws.root).unwrap();
@@ -267,17 +266,15 @@ if ($bad -gt 0) { exit 2 }"#;
     }
 
     #[test]
-    #[cfg(windows)]
     fn only_listed_files_and_allowlisted_appends_are_reachable() {
         let (_d, ws) = repo("[]\n");
         let doc = ws.run_export(&ws.root).unwrap();
-        assert_eq!(ws.append(&doc, "export.ps1", &json!({})).unwrap_err().code, "bad-request");
-        assert_eq!(ws.element(&doc, "export.ps1", "0", 0, 1).unwrap_err().code, "unknown-source");
+        assert_eq!(ws.append(&doc, "export.py", &json!({})).unwrap_err().code, "bad-request");
+        assert_eq!(ws.element(&doc, "export.py", "0", 0, 1).unwrap_err().code, "unknown-source");
         assert_eq!(ws.element(&doc, "data/marks.json", "0", 0, 1).unwrap_err().code, "stale");
     }
 
     #[test]
-    #[cfg(windows)]
     fn a_save_is_refused_when_the_file_changed_after_the_export() {
         let (dir, ws) = repo("[1]\n");
         let doc = ws.run_export(&ws.root).unwrap();
