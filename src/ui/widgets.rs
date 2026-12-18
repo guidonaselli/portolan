@@ -214,7 +214,7 @@ pub fn select<T: PartialEq + Clone>(ui: &mut Ui, p: &Pal, label: &str, current: 
 
 
 /// the atlas mark: a ring with its route pips, slowly turning once at start-up
-/// the Atlas mark: a compass ring with an opening, and a route joining three waypoints; `MARK` is mirrored in `studio/brand/make_icons.py`
+/// the Atlas mark: a compass ring with an opening, and a route joining three waypoints; `MARK` is mirrored in `brand/make_icons.py`
 pub const MARK: [[f32; 2]; 3] = [[-0.42, 0.30], [-0.02, -0.18], [0.40, 0.12]];
 pub const MARK_GAP: [f32; 2] = [-1.15, -0.45];
 

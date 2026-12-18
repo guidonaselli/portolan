@@ -151,7 +151,7 @@ pub const EN: &[(&str, &str)] = &[
     ("Problemas nuevos ({})", "New problems ({})"),
     ("Resueltos ({})", "Resolved ({})"),
     ("Un error nuevo bloquea el guardado; los avisos no.", "A new error blocks saving; warnings do not."),
-    ("No encontré studio.config.json: abrí el estudio desde la carpeta del repo o pasá --root <carpeta>.", "studio.config.json not found: open the studio from the repo folder or pass --root <folder>."),
+    ("No encontré portolan.config.json: abrí el estudio desde la carpeta del repo o pasá --root <carpeta>.", "portolan.config.json not found: open the studio from the repo folder or pass --root <folder>."),
     ("No se pudo abrir el repo", "Could not open the repo"),
     ("No se pudo leer el contenido", "Could not read the content"),
     ("Reintentar", "Retry"),

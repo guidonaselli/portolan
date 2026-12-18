@@ -1,6 +1,6 @@
 //! The repo the studio works on: how to run its exporter, and the only paths through which content files are read and written.
 use super::contract::*;
-use super::error::{Result, StudioError};
+use super::error::{Result, PortolanError};
 use super::patch::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -41,8 +41,8 @@ fn key(p: &Problem) -> String {
     format!("{:?}|{}|{}", p.severity, p.entity.as_deref().unwrap_or(""), p.message)
 }
 
-fn io(what: &str, e: impl std::fmt::Display) -> StudioError {
-    StudioError::new("io", format!("{what}: {e}"))
+fn io(what: &str, e: impl std::fmt::Display) -> PortolanError {
+    PortolanError::new("io", format!("{what}: {e}"))
 }
 
 /// a folder under the system temp dir that is removed when dropped
@@ -81,27 +81,27 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 fn expand(arg: &str, repo: &Path, out: &Path) -> Result<String> {
     let mut s = arg.replace("{root}", &repo.to_string_lossy()).replace("{out}", &out.to_string_lossy());
     while let Some(i) = s.find("{env:") {
-        let end = s[i..].find('}').ok_or_else(|| StudioError::new("config", format!("unclosed {{env:...}} in {arg}")))? + i;
+        let end = s[i..].find('}').ok_or_else(|| PortolanError::new("config", format!("unclosed {{env:...}} in {arg}")))? + i;
         let name = &s[i + 5..end];
-        let val = std::env::var(name).map_err(|_| StudioError::new("config", format!("environment variable {name} is not set")))?;
+        let val = std::env::var(name).map_err(|_| PortolanError::new("config", format!("environment variable {name} is not set")))?;
         s.replace_range(i..=end, &val);
     }
     Ok(s)
 }
 
 impl Workspace {
-    /// `root` is the repo; its `studio.config.json` says how to export
+    /// `root` is the repo; its `portolan.config.json` says how to export
     pub fn open(root: &Path) -> Result<Self> {
         let root = std::path::absolute(root).map_err(|e| io("repo folder", e))?;
-        let cfg = root.join("studio.config.json");
-        let text = std::fs::read_to_string(&cfg).map_err(|e| StudioError::new("config", format!("{}: {e}", cfg.display())))?;
-        let config = serde_json::from_str(&text).map_err(|e| StudioError::new("config", format!("studio.config.json: {e}")))?;
+        let cfg = root.join("portolan.config.json");
+        let text = std::fs::read_to_string(&cfg).map_err(|e| PortolanError::new("config", format!("{}: {e}", cfg.display())))?;
+        let config = serde_json::from_str(&text).map_err(|e| PortolanError::new("config", format!("portolan.config.json: {e}")))?;
         Ok(Self { root, config })
     }
 
-    /// the nearest folder up from `start` that has a `studio.config.json`
+    /// the nearest folder up from `start` that has a `portolan.config.json`
     pub fn find_root(start: &Path) -> Option<PathBuf> {
-        start.ancestors().find(|d| d.join("studio.config.json").is_file()).map(Path::to_path_buf)
+        start.ancestors().find(|d| d.join("portolan.config.json").is_file()).map(Path::to_path_buf)
     }
 
     /// Runs the game's exporter over `repo` (the real repo or a copy). Exit code 2 means "the export has errors": the file is still written and the studio shows them.
@@ -114,19 +114,19 @@ impl Workspace {
             .iter()
             .map(|a| expand(a, repo, &out))
             .collect::<Result<_>>()?;
-        let (cmd, rest) = args.split_first().ok_or_else(|| StudioError::new("config", "exportCommand is empty"))?;
+        let (cmd, rest) = args.split_first().ok_or_else(|| PortolanError::new("config", "exportCommand is empty"))?;
         let mut c = Command::new(cmd);
         c.args(rest).current_dir(&self.root).stdin(Stdio::null());
         #[cfg(windows)]
         std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000); // no console window
-        let result = c.output().map_err(|e| StudioError::new("exporter", format!("could not start {cmd}: {e}")))?;
+        let result = c.output().map_err(|e| PortolanError::new("exporter", format!("could not start {cmd}: {e}")))?;
         if !out.exists() {
             let err = String::from_utf8_lossy(&result.stderr);
             let tail: String = err.chars().rev().take(800).collect::<Vec<_>>().into_iter().rev().collect();
-            return Err(StudioError::new("exporter", format!("exporter failed ({}): {tail}", result.status.code().unwrap_or(-1))));
+            return Err(PortolanError::new("exporter", format!("exporter failed ({}): {tail}", result.status.code().unwrap_or(-1))));
         }
         let bytes = std::fs::read(&out).map_err(|e| io("export file", e))?;
-        serde_json::from_slice(&bytes).map_err(|e| StudioError::new("exporter", format!("the export does not follow the contract: {e}")))
+        serde_json::from_slice(&bytes).map_err(|e| PortolanError::new("exporter", format!("the export does not follow the contract: {e}")))
     }
 
     /// only files the exporter listed can be read or written through the API
@@ -134,16 +134,16 @@ impl Workspace {
         if current.sources.iter().any(|s| s.path == path) {
             Ok(path)
         } else {
-            Err(StudioError::new("unknown-source", format!("{path} is not a content file")))
+            Err(PortolanError::new("unknown-source", format!("{path} is not a content file")))
         }
     }
 
     pub fn element(&self, current: &ExportDoc, path: &str, sha256: &str, start: usize, end: usize) -> Result<String> {
         let (_, bytes) = read_source(&self.root, self.known(current, path)?)?;
         if sha256_hex(&bytes) != sha256 {
-            return Err(StudioError::new("stale", "the file changed on disk since it was exported; reload before editing"));
+            return Err(PortolanError::new("stale", "the file changed on disk since it was exported; reload before editing"));
         }
-        bytes.get(start..end).map(|b| String::from_utf8_lossy(b).into_owned()).ok_or_else(|| StudioError::new("bad-span", "span outside the file"))
+        bytes.get(start..end).map(|b| String::from_utf8_lossy(b).into_owned()).ok_or_else(|| PortolanError::new("bad-span", "span outside the file"))
     }
 
     /// Applies the patch to a copy of the content, re-exports it and compares problems with `current`.
@@ -177,7 +177,7 @@ impl Workspace {
 
     fn writable(&self) -> Result<()> {
         if self.config.read_only {
-            return Err(StudioError::new("read-only", "this workspace reads its content from a server and cannot edit it"));
+            return Err(PortolanError::new("read-only", "this workspace reads its content from a server and cannot edit it"));
         }
         Ok(())
     }
@@ -189,7 +189,7 @@ impl Workspace {
     pub fn save(&self, current: &ExportDoc, patch: &Patch) -> Result<Preview> {
         let (next, preview) = self.evaluate(current, patch)?;
         if let Some(bad) = preview.new_problems.iter().find(|p| p.severity == Severity::Error) {
-            return Err(StudioError::new("invalid-entry", bad.message.clone()));
+            return Err(PortolanError::new("invalid-entry", bad.message.clone()));
         }
         self.write(&patch.path, patch, &next)?;
         Ok(preview)
@@ -205,10 +205,10 @@ impl Workspace {
     /// Adds one entry to an allowlisted array file; an entry that introduces an error is refused.
     pub fn append(&self, current: &ExportDoc, path: &str, element: &Value) -> Result<Preview> {
         if !self.config.append_paths.iter().any(|p| p == path) {
-            return Err(StudioError::new("bad-request", format!("{path} does not accept new entries")));
+            return Err(PortolanError::new("bad-request", format!("{path} does not accept new entries")));
         }
         if !element.is_object() {
-            return Err(StudioError::new("bad-request", "the entry must be a JSON object"));
+            return Err(PortolanError::new("bad-request", "the entry must be a JSON object"));
         }
         self.writable()?;
         let path = self.known(current, path)?;
@@ -217,7 +217,7 @@ impl Workspace {
         patch.path = path.to_string();
         let (next, preview) = self.evaluate(current, &patch)?;
         if let Some(bad) = preview.new_problems.iter().find(|p| p.severity == Severity::Error) {
-            return Err(StudioError::new("invalid-entry", bad.message.clone()));
+            return Err(PortolanError::new("invalid-entry", bad.message.clone()));
         }
         self.write(path, &patch, &next)?;
         Ok(preview)
@@ -244,7 +244,7 @@ $doc | ConvertTo-Json -Depth 6 | Set-Content $out
 if ($bad -gt 0) { exit 2 }"#;
         std::fs::write(dir.path().join("export.ps1"), script).unwrap();
         std::fs::write(
-            dir.path().join("studio.config.json"),
+            dir.path().join("portolan.config.json"),
             json!({"exportCommand": ["powershell", "-NoProfile", "-File", "export.ps1", "{root}", "{out}"], "copyPaths": ["data"], "appendPaths": ["data/marks.json"]}).to_string(),
         )
         .unwrap();

@@ -1,0 +1,5 @@
+{
+  "exportCommand": ["python", "export.py", "--root", "{root}", "--out", "{out}"],
+  "copyPaths": ["data"],
+  "watch": ["data"]
+}

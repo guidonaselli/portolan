@@ -1,6 +1,6 @@
 ---
-name: Content Studio
-description: Herramienta interna nativa para leer y editar el contenido del juego, con dirección "Atlas": pergamino de día, carta náutica de noche.
+name: Portolan
+description: Native tool to read and edit a project's content, con dirección "Atlas": pergamino de día, carta náutica de noche.
 colors:
   parchment: "#f3ead6"
   parchment-panel: "#fbf6e9"
@@ -66,9 +66,9 @@ components:
     height: "40px"
 ---
 
-# Design System: Content Studio
+# Design System: Portolan
 
-Documento derivado del build entregado: la aplicación nativa de escritorio (Rust, eframe/egui, sin webview) en `studio/app/src`. Los tokens viven en `ui/theme.rs` (paletas y tipografías) y `ui/motion.rs` (movimiento); los controles propios en `ui/widgets.rs`; el cascarón en `ui/mod.rs`; las vistas en `ui/home.rs`, `ui/grid.rs`, `ui/sheet.rs`, `ui/graph.rs`, `ui/balance.rs`, `ui/problems.rs` y `ui/palette.rs`. Contrastado con las capturas de `--shots` (siete pantallas en claro y oscuro, en español e inglés). Donde el contrato original difiera, manda el build. La versión web anterior (React y CSS) ya no existe y ninguna regla de este documento depende de ella.
+Documento derivado del build entregado: la aplicación nativa de escritorio (Rust, eframe/egui, sin webview) en `src`. Los tokens viven en `ui/theme.rs` (paletas y tipografías) y `ui/motion.rs` (movimiento); los controles propios en `ui/widgets.rs`; el cascarón en `ui/mod.rs`; las vistas en `ui/home.rs`, `ui/grid.rs`, `ui/sheet.rs`, `ui/graph.rs`, `ui/balance.rs`, `ui/problems.rs` y `ui/palette.rs`. Contrastado con las capturas de `--shots` (siete pantallas en claro y oscuro, en español e inglés). Donde el contrato original difiera, manda el build. La versión web anterior (React y CSS) ya no existe y ninguna regla de este documento depende de ella.
 
 ## Overview
 
@@ -76,7 +76,7 @@ Documento derivado del build entregado: la aplicación nativa de escritorio (Rus
 
 Un atlas de trabajo: el contenido es un territorio y la herramienta es la carta. De día, pergamino cálido con tinta azul marino; de noche, carta náutica azul oscura con tinta crema. Un solo acento (verde azulado) marca lo activo y lo enfocado. Títulos con serif, cuerpo humanista, ids y rutas en monoespaciada. Densidad media-alta: filas de 40 px, tabla virtualizada, ficha lateral.
 
-El fondo del escenario lleva anillos concéntricos muy tenues (`rings` en `ui/mod.rs`, color `ring`, trazo de 1 px, cada 39 px desde el borde inferior derecho), a modo de curvas de nivel. En el grafo, las relaciones son rutas dibujadas sobre la carta y los registros son hitos. La marca (`widgets::brand`) repite el motivo: un anillo de brújula con una apertura arriba a la derecha y una ruta de `accent` que une tres hitos en `ok`, `accent` (el del medio, más grande) y `warn`. La geometría vive en `widgets::MARK` y se repite en `studio/brand/make_icons.py`, que genera `assets/icon-256.png` y `assets/icon.ico` (mosaico oscuro con esquinas redondeadas, como pide un icono de sistema); `main.rs` usa el PNG de icono de ventana y `build.rs` incrusta el ICO en el ejecutable. Nombre: «Content Studio», leyenda «Mapa de contenido» / «Content atlas».
+El fondo del escenario lleva anillos concéntricos muy tenues (`rings` en `ui/mod.rs`, color `ring`, trazo de 1 px, cada 39 px desde el borde inferior derecho), a modo de curvas de nivel. En el grafo, las relaciones son rutas dibujadas sobre la carta y los registros son hitos. La marca (`widgets::brand`) repite el motivo: un anillo de brújula con una apertura arriba a la derecha y una ruta de `accent` que une tres hitos en `ok`, `accent` (el del medio, más grande) y `warn`. La geometría vive en `widgets::MARK` y se repite en `brand/make_icons.py`, que genera `assets/icon-256.png` y `assets/icon.ico` (mosaico oscuro con esquinas redondeadas, como pide un icono de sistema); `main.rs` usa el PNG de icono de ventana y `build.rs` incrusta el ICO en el ejecutable. Nombre: «Portolan», leyenda «Mapa de contenido» / «Content atlas».
 
 La ventana no tiene marco del sistema: la franja superior de 52 px es la barra de título propia (ver Components).
 
@@ -203,9 +203,9 @@ La ruta de la marca se traza una vez al arrancar (550 ms, tras 100 ms de espera)
 
 ## Components
 
-Inventario (todos en `studio/app/src/ui`):
+Inventario (todos en `src/ui`):
 
-- **Barra de título propia** (`mod.rs`, `bar`): franja de 52 px con filete inferior `line`. A la izquierda, la marca del atlas, el nombre "Content Studio" en Constantia 17 con un subrayado de acento del ancho del nombre, y la etiqueta "Mapa de contenido" en cursiva. Al centro, el buscador en píldora de 320 por 30 px (icono de lupa, "Buscar…", pista mono "Ctrl K"; abre la paleta). A la derecha, de dentro afuera: Recargar (o "Los archivos cambiaron: recargar" con borde `warn` tras un evento de cambio en disco), alternar tema, alternar idioma (botón con el código del idioma activo, ES o EN) y los botones de ventana planos de 46 px: minimizar, maximizar o restaurar y cerrar; cerrar se tiñe de `bad` al pasar el puntero. Toda la franja arrastra la ventana, el doble clic maximiza o restaura, y los bordes de 5 px son tiradores de redimensión (`resize_edges`) mientras la ventana no esté maximizada.
+- **Barra de título propia** (`mod.rs`, `bar`): franja de 52 px con filete inferior `line`. A la izquierda, la marca del atlas, el nombre "Portolan" en Constantia 17 con un subrayado de acento del ancho del nombre, y la etiqueta "Mapa de contenido" en cursiva. Al centro, el buscador en píldora de 320 por 30 px (icono de lupa, "Buscar…", pista mono "Ctrl K"; abre la paleta). A la derecha, de dentro afuera: Recargar (o "Los archivos cambiaron: recargar" con borde `warn` tras un evento de cambio en disco), alternar tema, alternar idioma (botón con el código del idioma activo, ES o EN) y los botones de ventana planos de 46 px: minimizar, maximizar o restaurar y cerrar; cerrar se tiñe de `bad` al pasar el puntero. Toda la franja arrastra la ventana, el doble clic maximiza o restaura, y los bordes de 5 px son tiradores de redimensión (`resize_edges`) mientras la ventana no esté maximizada.
 - **Nav de áreas** (`mod.rs`, `nav`): filas de 36 px con icono de trazo de 18 px, contador en cifras y marca izquierda de 3 px con tinte de acento en la página actual (texto en negrita). Orden: Panorama; "Áreas" con las áreas con recorrido primero; "Seguimiento" con Balance y Problemas.
 - **Botón** (`widgets::button`): transparente, borde `edge`, 3 px, 6/12 px de relleno, alto mínimo 28. Hover (tinte 8 % y borde a acento). Variantes: `Kind::Primary` (relleno acento), `Kind::On` (relleno `ink`, texto `bg`) para filtros de alternancia, deshabilitado al 50 %. Versión mini de 13 px para acciones dentro de filas.
 - **Botón de icono** (`widgets::icon_button`): cuadrado de 32 px, mismos bordes; su nombre es lo que lee un lector de pantalla y también la ayuda emergente.

@@ -1,4 +1,4 @@
-//! Atlas tokens (`studio/DESIGN.md`): parchment by day, night chart by night, one teal accent, serif headings, humanist body.
+//! Atlas tokens (`DESIGN.md`): parchment by day, night chart by night, one teal accent, serif headings, humanist body.
 use eframe::egui::{self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Stroke, Visuals};
 use std::sync::Arc;
 

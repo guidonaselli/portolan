@@ -14,7 +14,7 @@ mod theme;
 mod widgets;
 
 use crate::core::contract::ExportDoc;
-use crate::core::error::{Result as StudioResult, StudioError};
+use crate::core::error::{Result as StudioResult, PortolanError};
 use crate::core::index::{Index, type_label};
 use crate::core::patch::Patch;
 use crate::core::workspace::{Preview, Workspace};
@@ -109,7 +109,7 @@ impl App {
         let dark = cc.storage.and_then(|s| s.get_string("theme")).map(|t| t == "dark").unwrap_or_else(|| matches!(cc.egui_ctx.system_theme(), Some(egui::Theme::Dark)));
         let ws = match root {
             Some(r) => Workspace::open(&r).map_err(|e| e.message),
-            None => Err(tr("No encontré studio.config.json: abrí el estudio desde la carpeta del repo o pasá --root <carpeta>.").to_string()),
+            None => Err(tr("No encontré portolan.config.json: abrí el estudio desde la carpeta del repo o pasá --root <carpeta>.").to_string()),
         };
         let (tx, rx) = channel();
         let stale = Arc::new(AtomicBool::new(false));
@@ -480,7 +480,7 @@ impl App {
             if !motion::reduced() && motion::now(&ctx) < 0.7 {
                 ctx.request_repaint();
             }
-            let name = painter.layout_no_wrap("Content Studio".into(), font(Face::Head, 17.0), p.ink);
+            let name = painter.layout_no_wrap("Portolan".into(), font(Face::Head, 17.0), p.ink);
             painter.galley(pos2(full.left() + 52.0, mid.y - 17.0), name.clone(), p.ink);
             painter.text(pos2(full.left() + 53.0, mid.y + 11.0), Align2::LEFT_CENTER, tr("Mapa de contenido"), font(Face::HeadItalic, 12.0), p.soft);
             painter.hline(full.left() + 52.0..=full.left() + 52.0 + name.size().x, full.bottom() - 1.5, Stroke::new(2.0, p.accent));
@@ -776,6 +776,6 @@ fn rings(ui: &Ui, p: &Pal) {
     }
 }
 
-pub fn friendly(e: &StudioError) -> String {
+pub fn friendly(e: &PortolanError) -> String {
     if e.code == "stale" { tf("El archivo cambió en disco. Recargá antes de guardar. {}", &[&e.message]) } else { e.message.clone() }
 }

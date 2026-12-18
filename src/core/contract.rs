@@ -1,4 +1,4 @@
-//! Content export contract v1 (`studio/contract/content-export.v1.schema.json`).
+//! Content export contract v1 (`contract/content-export.v1.schema.json`).
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 

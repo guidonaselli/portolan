@@ -3,7 +3,7 @@ use super::contract::ExportDoc;
 use serde_json::Value;
 use std::collections::HashSet;
 
-const SCHEMA: &str = include_str!("../../../contract/content-export.v1.schema.json");
+const SCHEMA: &str = include_str!("../../contract/content-export.v1.schema.json");
 
 pub fn check(doc: &Value) -> Vec<String> {
     let schema: Value = serde_json::from_str(SCHEMA).expect("the bundled schema is valid JSON");

@@ -3,7 +3,7 @@ use super::theme::{Face, Pal, font, tint};
 use super::widgets::*;
 use super::{Action, Env, Route, Target, friendly, icons};
 use crate::core::contract::{Entity, Step, show as show_value};
-use crate::core::error::StudioError;
+use crate::core::error::PortolanError;
 use crate::core::index::{Index, rel_label, step_label};
 use crate::core::patch::Patch;
 use crate::core::quick::{quick_fields, set_scalar};
@@ -19,7 +19,7 @@ pub struct SheetState {
     orig: Option<String>,
     text: String,
     quick: Vec<(String, String)>,
-    error: Option<StudioError>,
+    error: Option<PortolanError>,
     preview: Option<Preview>,
     busy: bool,
     marking: bool,
@@ -35,7 +35,7 @@ const ART: [(&str, &str); 3] = [("missing", "Falta"), ("provisional", "Provisori
 const NO_NOTES: [&str; 6] = ["sourceRef", "artMark", "backlog", "system", "event", "calendar"];
 
 impl SheetState {
-    pub fn on_element(&mut self, id: &str, r: Result<String, StudioError>) {
+    pub fn on_element(&mut self, id: &str, r: Result<String, PortolanError>) {
         if id != self.id {
             return;
         }
@@ -53,7 +53,7 @@ impl SheetState {
         }
     }
 
-    pub fn on_preview(&mut self, r: Result<Preview, StudioError>) {
+    pub fn on_preview(&mut self, r: Result<Preview, PortolanError>) {
         self.busy = false;
         match r {
             Ok(p) => self.preview = Some(p),
@@ -68,7 +68,7 @@ impl SheetState {
         *self = Self { id: std::mem::take(&mut self.id), ..Default::default() };
     }
 
-    pub fn on_save_error(&mut self, e: StudioError) {
+    pub fn on_save_error(&mut self, e: PortolanError) {
         self.busy = false;
         self.error = Some(e);
         self.preview = None;

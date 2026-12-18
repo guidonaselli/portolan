@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
 pub const COMMANDS: &[&str] = &["summary", "query", "show", "neighbors", "problems", "verify"];
-const USAGE: &str = "content-studio <summary|query <type>|show <id>|neighbors <id>|problems|verify> [--export <file> | --root <dir>]\n  query: [--q text] [--where field=value]... [--fields a,b] [--limit 20]\n  neighbors: [--depth 2]\n  problems: [--entity id] [--severity error|warning] [--limit 30]\n  verify: [--strict]";
+const USAGE: &str = "portolan <summary|query <type>|show <id>|neighbors <id>|problems|verify> [--export <file> | --root <dir>]\n  query: [--q text] [--where field=value]... [--fields a,b] [--limit 20]\n  neighbors: [--depth 2]\n  problems: [--entity id] [--severity error|warning] [--limit 30]\n  verify: [--strict]";
 
 struct Args<'a>(&'a [String]);
 
@@ -73,7 +73,7 @@ fn load(a: &Args) -> Result<(crate::core::contract::ExportDoc, Vec<String>), Str
         let contract = validate::check(&raw);
         return Ok((serde_json::from_value(raw).map_err(|e| format!("{file}: {e}"))?, contract));
     }
-    let root = a.one("--root").map(PathBuf::from).or_else(|| Workspace::find_root(&std::env::current_dir().unwrap_or_default())).ok_or("no studio.config.json found; pass --root or --export")?;
+    let root = a.one("--root").map(PathBuf::from).or_else(|| Workspace::find_root(&std::env::current_dir().unwrap_or_default())).ok_or("no portolan.config.json found; pass --root or --export")?;
     let ws = Workspace::open(&root).map_err(|e| e.to_string())?;
     ws.run_export(&ws.root).map(|d| (d, vec![])).map_err(|e| e.to_string())
 }
@@ -225,12 +225,12 @@ fn verify(ix: &Index, contract: Vec<String>, strict: bool) -> (String, i32) {
     let errors: Vec<_> = d.problems.iter().filter(|p| p.severity == Severity::Error).collect();
     fail.extend(errors.iter().take(10).map(|p| format!("error {} {}", p.entity.as_deref().unwrap_or("-"), p.message)));
     if errors.len() > 10 {
-        fail.push(format!("... {} more errors (content-studio problems --severity error)", errors.len() - 10));
+        fail.push(format!("... {} more errors (portolan problems --severity error)", errors.len() - 10));
     }
 
     let mut info = vec![];
     let warnings = d.problems.iter().filter(|p| p.severity == Severity::Warning).count();
-    info.push(format!("{warnings} warnings (content-studio problems --severity warning)"));
+    info.push(format!("{warnings} warnings (portolan problems --severity warning)"));
     let cuts = cut_steps(ix);
     for (k, (n, of)) in &cuts {
         info.push(format!("cut at {k}: {n}/{of}"));
@@ -267,7 +267,7 @@ mod tests {
     use crate::core::index::fixture;
 
     fn args(v: &[&str]) -> Vec<String> {
-        std::iter::once("content-studio").chain(v.iter().copied()).map(String::from).collect()
+        std::iter::once("portolan").chain(v.iter().copied()).map(String::from).collect()
     }
 
     #[test]

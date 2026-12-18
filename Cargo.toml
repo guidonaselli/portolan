@@ -1,7 +1,13 @@
 [package]
-name = "content-studio"
+name = "portolan"
 version = "0.1.0"
 edition = "2024"
+description = "A native desktop atlas of a game's content: browse, check, edit and query quests, items, maps and the links between them"
+license = "MIT"
+repository = "https://github.com/guidonaselli/portolan"
+readme = "README.md"
+keywords = ["gamedev", "content", "tooling", "egui"]
+categories = ["game-development", "development-tools"]
 publish = false
 
 [dependencies]

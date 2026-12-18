@@ -21,11 +21,11 @@ fn main() -> eframe::Result {
     let scale: Option<f32> = flag("--scale").and_then(|s| s.parse().ok());
     let lang = flag("--lang").and_then(|l| core::i18n::from_code(&l));
     let opts = eframe::NativeOptions {
-        viewport: eframe::egui::ViewportBuilder::default().with_title("Content Studio").with_icon(icon()).with_decorations(false).with_inner_size(if shots.is_some() { [1280.0, 800.0] } else { [1360.0, 860.0] }).with_min_inner_size([900.0, 560.0]),
+        viewport: eframe::egui::ViewportBuilder::default().with_title("Portolan").with_icon(icon()).with_decorations(false).with_inner_size(if shots.is_some() { [1280.0, 800.0] } else { [1360.0, 860.0] }).with_min_inner_size([900.0, 560.0]),
         persist_window: shots.is_none(),
         ..Default::default()
     };
-    eframe::run_native("content-studio", opts, Box::new(move |cc| {
+    eframe::run_native("portolan", opts, Box::new(move |cc| {
         if let Some(s) = scale {
             cc.egui_ctx.set_pixels_per_point(s);
         }

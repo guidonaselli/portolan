@@ -1,5 +1,5 @@
 //! Write-back by byte span: replaces one element of a JSON file and nothing else, keeping BOM, line endings and every other byte.
-use super::error::{Result, StudioError};
+use super::error::{Result, PortolanError};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
@@ -34,7 +34,7 @@ pub fn safe_path(root: &Path, rel: &str) -> Result<PathBuf> {
         match c {
             Component::Normal(p) => out.push(p),
             Component::CurDir => {}
-            _ => return Err(StudioError::new("outside-root", format!("{rel} is outside the repo"))),
+            _ => return Err(PortolanError::new("outside-root", format!("{rel} is outside the repo"))),
         }
     }
     Ok(out)
@@ -43,9 +43,9 @@ pub fn safe_path(root: &Path, rel: &str) -> Result<PathBuf> {
 pub fn read_source(root: &Path, rel: &str) -> Result<(PathBuf, Vec<u8>)> {
     let file = safe_path(root, rel)?;
     if !file.exists() {
-        return Err(StudioError::new("missing", format!("{rel} does not exist")));
+        return Err(PortolanError::new("missing", format!("{rel} does not exist")));
     }
-    let bytes = std::fs::read(&file).map_err(|e| StudioError::new("io", format!("{rel}: {e}")))?;
+    let bytes = std::fs::read(&file).map_err(|e| PortolanError::new("io", format!("{rel}: {e}")))?;
     Ok((file, bytes))
 }
 
@@ -60,14 +60,14 @@ fn has_crlf(b: &[u8]) -> bool {
 /// New file bytes, or an error when the file changed on disk, the span is wrong or the result would not be valid JSON.
 pub fn apply_patch(bytes: &[u8], p: &Patch) -> Result<Vec<u8>> {
     if sha256_hex(bytes) != p.sha256 {
-        return Err(StudioError::new("stale", "the file changed on disk since it was exported; reload before saving"));
+        return Err(PortolanError::new("stale", "the file changed on disk since it was exported; reload before saving"));
     }
     if p.end < p.start || p.end > bytes.len() {
-        return Err(StudioError::new("bad-span", "span outside the file"));
+        return Err(PortolanError::new("bad-span", "span outside the file"));
     }
     if !p.fragment {
         serde_json::from_str::<serde_json::Value>(&p.replacement)
-            .map_err(|e| StudioError::new("invalid-json", format!("replacement is not valid JSON: {e}")))?;
+            .map_err(|e| PortolanError::new("invalid-json", format!("replacement is not valid JSON: {e}")))?;
     }
     let eol = if has_crlf(bytes) { "\r\n" } else { "\n" };
     let fixed = p.replacement.replace("\r\n", "\n").replace('\n', eol);
@@ -76,19 +76,19 @@ pub fn apply_patch(bytes: &[u8], p: &Patch) -> Result<Vec<u8>> {
     out.extend_from_slice(fixed.as_bytes());
     out.extend_from_slice(&bytes[p.end..]);
     serde_json::from_slice::<serde_json::Value>(strip_bom(&out))
-        .map_err(|e| StudioError::new("invalid-json", format!("the file would stop being valid JSON: {e}")))?;
+        .map_err(|e| PortolanError::new("invalid-json", format!("the file would stop being valid JSON: {e}")))?;
     Ok(out)
 }
 
 /// Span that appends one element to a root JSON array, empty or not, so adding goes through the same preview and save path as editing.
 pub fn append_span(bytes: &[u8], element: &serde_json::Value) -> Result<Patch> {
-    let close = bytes.iter().rposition(|&b| b == b']').ok_or_else(|| StudioError::new("bad-span", "the file is not a JSON array"))?;
+    let close = bytes.iter().rposition(|&b| b == b']').ok_or_else(|| PortolanError::new("bad-span", "the file is not a JSON array"))?;
     let last = bytes[..close].iter().rposition(|b| !matches!(b, b' ' | b'\t' | b'\n' | b'\r'));
     let text = serde_json::to_string_pretty(element).unwrap().replace('\n', "\n  ");
     let (start, end, replacement) = match last {
         Some(q) if bytes[q] != b'[' => (q + 1, q + 1, format!(",\n  {text}")),
         Some(q) => (q + 1, close, format!("\n  {text}\n")),
-        None => return Err(StudioError::new("bad-span", "the file is not a JSON array")),
+        None => return Err(PortolanError::new("bad-span", "the file is not a JSON array")),
     };
     Ok(Patch { path: String::new(), sha256: sha256_hex(bytes), start, end, replacement, fragment: true })
 }
@@ -110,8 +110,8 @@ pub fn line_diff(before: &str, after: &str) -> Diff {
 
 /// temp file + rename: a crash never leaves a half-written content file
 pub fn write_atomic(file: &Path, bytes: &[u8]) -> Result<()> {
-    let io = |e: std::io::Error| StudioError::new("io", format!("{}: {e}", file.display()));
-    let dir = file.parent().ok_or_else(|| StudioError::new("io", "no parent folder"))?;
+    let io = |e: std::io::Error| PortolanError::new("io", format!("{}: {e}", file.display()));
+    let dir = file.parent().ok_or_else(|| PortolanError::new("io", "no parent folder"))?;
     std::fs::create_dir_all(dir).map_err(io)?;
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let tmp = dir.join(format!(".{stamp}.studio-tmp"));

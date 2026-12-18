@@ -682,23 +682,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "content-studio"
-version = "0.1.0"
-dependencies = [
- "eframe",
- "egui_extras",
- "image",
- "jsonschema",
- "notify",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "windows-sys 0.61.2",
- "winresource",
-]
-
-[[package]]
 name = "core-foundation"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2990,6 +2973,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
 dependencies = [
  "portable-atomic",
+]
+
+[[package]]
+name = "portolan"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui_extras",
+ "image",
+ "jsonschema",
+ "notify",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "windows-sys 0.61.2",
+ "winresource",
 ]
 
 [[package]]

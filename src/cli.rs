@@ -42,7 +42,7 @@ pub fn run(args: &[String]) -> Option<i32> {
 }
 
 fn check_export(file: Option<&String>) -> Result<String, String> {
-    let file = file.ok_or("usage: content-studio check-export <file>")?;
+    let file = file.ok_or("usage: portolan check-export <file>")?;
     let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
     let doc = serde_json::from_str(&text).map_err(|e| format!("{file}: {e}"))?;
     let errors = validate::check(&doc);
@@ -54,7 +54,7 @@ fn patch_command(write: bool, root: Option<String>) -> Result<String, String> {
     let mut input = String::new();
     std::io::stdin().read_to_string(&mut input).map_err(|e| e.to_string())?;
     let patch: Patch = serde_json::from_str(&input).map_err(|e| format!("stdin is not a patch: {e}"))?;
-    let root = root.map(PathBuf::from).or_else(|| Workspace::find_root(&std::env::current_dir().unwrap_or_default())).ok_or("no studio.config.json found; pass --root")?;
+    let root = root.map(PathBuf::from).or_else(|| Workspace::find_root(&std::env::current_dir().unwrap_or_default())).ok_or("no portolan.config.json found; pass --root")?;
     let ws = Workspace::open(&root).map_err(|e| e.to_string())?;
     let current = ws.run_export(&ws.root).map_err(|e| e.to_string())?;
     let preview = if write { ws.save(&current, &patch) } else { ws.preview(&current, &patch) }.map_err(|e| format!("{}: {}", e.code, e.message))?;
@@ -65,7 +65,7 @@ fn patch_command(write: bool, root: Option<String>) -> Result<String, String> {
 fn bench(file: Option<&String>) -> Result<String, String> {
     use crate::core::index;
     use std::time::Instant;
-    let file = file.ok_or("usage: content-studio bench <export.json>")?;
+    let file = file.ok_or("usage: portolan bench <export.json>")?;
     let t = Instant::now();
     let doc: crate::core::contract::ExportDoc = serde_json::from_slice(&std::fs::read(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let parse = t.elapsed();

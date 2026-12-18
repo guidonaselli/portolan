@@ -1,0 +1,5 @@
+[
+  {"id": 1, "name": "Wooden sword", "price": 40, "upgradesTo": 2},
+  {"id": 2, "name": "Iron sword", "price": 180, "upgradesTo": 9},
+  {"id": 3, "name": "Healing herb", "price": 12, "upgradesTo": null}
+]
