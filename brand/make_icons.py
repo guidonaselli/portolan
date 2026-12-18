@@ -1,5 +1,5 @@
-"""Renders the Atlas mark (same geometry as MARK in app/src/ui/widgets.rs) to PNG and ICO.
-usage: python make_icons.py   (writes ../app/assets/icon-256.png and icon.ico)"""
+"""Renders the Atlas mark (same geometry as MARK in src/ui/widgets.rs) to PNG and ICO.
+usage: python make_icons.py   (writes ../assets/icon-256.png and icon.ico)"""
 import math, os
 from PIL import Image, ImageDraw
 
@@ -25,7 +25,7 @@ def render(size, ss=4):
         d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=col)
     return im.resize((size, size), Image.LANCZOS)
 
-out = os.path.join(os.path.dirname(__file__), "..", "app", "assets")
+out = os.path.join(os.path.dirname(__file__), "..", "assets")
 os.makedirs(out, exist_ok=True)
 render(256).save(os.path.join(out, "icon-256.png"))
 render(256).save(os.path.join(out, "icon.ico"), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])

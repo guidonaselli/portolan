@@ -1,4 +1,9 @@
-# Portolan
+<p align="center"><img src="assets/icon-256.png" width="96" alt="Portolan logo"></p>
+
+<h1 align="center">Portolan</h1>
+<p align="center"><em>A content atlas for your project: browse it, check it, edit it safely.</em></p>
+
+<p align="center"><img src="docs/screenshots/home-light.png" width="48%" alt="Overview, light"> <img src="docs/screenshots/home-dark.png" width="48%" alt="Overview, dark"></p>
 
 A native desktop tool (Rust, egui) to browse, check and edit a project's content files: quests, items, monsters, maps, backlog, anything kept as JSON. It also answers questions from the command line, so scripts and coding agents can ask "is the content consistent?" without opening the window.
 
