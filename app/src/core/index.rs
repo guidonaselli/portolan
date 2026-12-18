@@ -184,6 +184,23 @@ pub fn type_label(kind: &str) -> &str {
     }
 }
 
+/// the Spanish state words of the backlog and systems tables (they are content, but they are the studio's own vocabulary)
+pub fn state_text(s: &str) -> String {
+    match s {
+        "en estudio" => tr("en estudio"),
+        "decidida" => tr("decidida"),
+        "bloqueada" => tr("bloqueada"),
+        "abierta" => tr("abierta"),
+        "hecha" => tr("hecha"),
+        "idea" => tr("idea"),
+        "otra" => tr("otra"),
+        "sin estado" => tr("sin estado"),
+        "sin clasificar" => tr("sin clasificar"),
+        other => other,
+    }
+    .to_string()
+}
+
 pub fn humanize(k: &str) -> String {
     let fixed = match k {
         "requiredLevel" | "level" => tr("Nivel"),
@@ -191,6 +208,14 @@ pub fn humanize(k: &str) -> String {
         "category" => tr("Categoría"),
         "giver" => tr("Quien la da"),
         "situacion" => tr("Situación"),
+        "estado" => tr("Estado"),
+        "fuente" => tr("Fuente"),
+        "fuente / contexto" => tr("Fuente / contexto"),
+        "dominio" => tr("Dominio"),
+        "evidencia" => tr("Evidencia"),
+        "hueco" => tr("Hueco"),
+        "nota" => tr("Nota"),
+        "tema" => tr("Tema"),
         "exp" => tr("Exp"),
         "gold" => tr("Oro"),
         "region" => tr("Región"),

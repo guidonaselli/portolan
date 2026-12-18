@@ -127,6 +127,12 @@ impl Entity {
     pub fn field_text(&self, name: &str) -> String {
         self.fields.get(name).map(show).unwrap_or_default()
     }
+
+    /// `field_text` as the interface shows it: the states the backlog and systems tables use come out in the interface language
+    pub fn field_view(&self, name: &str) -> String {
+        let t = self.field_text(name);
+        if matches!(name, "situacion" | "estado") { super::index::state_text(&t) } else { t }
+    }
 }
 
 /// How a field value reads in a table or a sheet.

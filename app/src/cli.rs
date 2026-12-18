@@ -6,10 +6,23 @@ use std::path::PathBuf;
 /// `Some(exit code)` when `args` named a subcommand, `None` to open the window
 pub fn run(args: &[String]) -> Option<i32> {
     let cmd = args.get(1)?.as_str();
-    if !matches!(cmd, "check-export" | "preview" | "save" | "bench") {
+    let asks = crate::agent::COMMANDS.contains(&cmd);
+    if !asks && !matches!(cmd, "check-export" | "preview" | "save" | "bench") {
         return None;
     }
     attach_console();
+    if asks {
+        return Some(match crate::agent::run(args) {
+            Ok((text, code)) => {
+                println!("{text}");
+                code
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                2
+            }
+        });
+    }
     let flag = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned();
     let out = match cmd {
         "check-export" => check_export(args.get(2)),

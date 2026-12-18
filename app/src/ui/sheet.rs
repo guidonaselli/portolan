@@ -220,7 +220,7 @@ fn fields(ui: &mut Ui, p: &Pal, e: &Entity) {
         .fields
         .iter()
         .filter(|(_, v)| !(v.is_null() || v.as_str() == Some("") || v.as_array().is_some_and(Vec::is_empty)))
-        .map(|(k, v)| (k, show_value(v)))
+        .map(|(k, v)| (k, if matches!(k.as_str(), "situacion" | "estado") { crate::core::index::state_text(&show_value(v)) } else { show_value(v) }))
         .collect();
     egui::Grid::new(("fields", &e.id)).num_columns(2).spacing(vec2(14.0, 4.0)).show(ui, |ui| {
         for (k, v) in rows {

@@ -1,4 +1,5 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
+mod agent;
 mod cli;
 mod core;
 mod ui;

@@ -264,7 +264,7 @@ fn row(ui: &mut Ui, env: &mut Env, ix: &Index, e: &Entity, spec: &[(String, Stri
                 }
             }
             k => {
-                let g = ellipsized(ui, &e.field_text(k), 14.0, Face::Num, p.ink, *w);
+                let g = ellipsized(ui, &e.field_view(k), 14.0, Face::Num, p.ink, *w);
                 ui.painter().galley(pos2(c.x, c.y - g.size().y / 2.0), g, p.ink);
             }
         }
@@ -281,7 +281,7 @@ fn row(ui: &mut Ui, env: &mut Env, ix: &Index, e: &Entity, spec: &[(String, Stri
                 let full = match key.as_str() {
                     "name" => e.label().to_string(),
                     "id" | "status" | "problems" => String::new(),
-                    k => e.field_text(k),
+                    k => e.field_view(k),
                 };
                 if full.chars().count() as f32 * 7.0 > *w {
                     resp.clone().on_hover_text(full);

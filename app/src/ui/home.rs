@@ -3,6 +3,7 @@ use super::theme::{Face, font};
 use super::widgets::*;
 use super::{Action, Env, Route, motion};
 use crate::core::contract::{Severity, Step};
+use crate::core::index::state_text;
 use crate::core::index::{Index, step_label, type_label};
 use eframe::egui::{self, Align2, CursorIcon, RichText, Sense, Stroke, StrokeKind, Ui, WidgetInfo, Role, pos2, vec2};
 use std::collections::BTreeMap;
@@ -175,7 +176,7 @@ fn decisions(ui: &mut Ui, env: &mut Env, ix: &Index) {
     v.sort_by_key(|x| std::cmp::Reverse(x.1));
     ui.horizontal_wrapped(|ui| {
         for (k, n) in &v {
-            if button_named(ui, &p, &format!("{k}  {n}"), &tf("{} filas {}, abrir el backlog", &[&n, &k]), Kind::Normal, true, false).clicked() {
+            if button_named(ui, &p, &format!("{}  {n}", state_text(k)), &tf("{} filas {}, abrir el backlog", &[&n, &state_text(k)]), Kind::Normal, true, false).clicked() {
                 env.acts.push(Action::Go(Route::Type("backlog".into()), None));
             }
         }
